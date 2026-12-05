@@ -8,6 +8,9 @@ venv/
 # 本地运行环境（JDK / Kafka / Flink / Spark 等，不上传）
 runtime/
 
+# WSL 备份（安全网，不上传）
+.wsl-backup/
+
 # 本地数据（模拟事件、落表文件）
 data/
 *.parquet

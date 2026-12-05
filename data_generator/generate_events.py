@@ -39,6 +39,7 @@ def generate_events(
     n_users: int,
     n_products: int,
     start_ts: datetime,
+    end_ts: datetime,
     seed: int,
 ) -> list[dict]:
     rng = random.Random(seed)
@@ -46,12 +47,19 @@ def generate_events(
     users = [f"u{i:08d}" for i in range(1, n_users + 1)]
 
     events = []
-    # 用固定数量的会话，让同一会话内的事件在时间上连续
+    # 会话起点随机打散在时间窗口内，让事件分布在多天，贴近真实行为流；
+    # 预留最后 1 小时作为缓冲，避免事件越出窗口。
+    window_seconds = int((end_ts - start_ts).total_seconds())
+
+    def random_cursor() -> datetime:
+        offset = rng.randint(0, max(0, window_seconds - 3600))
+        return start_ts + timedelta(seconds=offset)
+
     n_sessions = max(1, n_events // 8)
     sessions = {
         f"s{uuid.uuid4().hex[:16]}": {
             "user_id": rng.choice(users),
-            "cursor": start_ts,
+            "cursor": random_cursor(),
         }
         for _ in range(n_sessions)
     }
@@ -63,15 +71,16 @@ def generate_events(
         channel = rng.choices(CHANNELS, weights=CHANNEL_WEIGHTS, k=1)[0]
 
         session["cursor"] += timedelta(seconds=rng.randint(1, 300))
+        if session["cursor"] > end_ts:
+            session["cursor"] = end_ts
         ts = session["cursor"]
 
+        # 单价统一为商品单价，金额 = price * quantity 交由下游数仓计算，
+        # 避免不同事件类型对 price 的语义不一致导致对账偏差。
         quantity = 1
         price = product["price"]
-        if event_type == "order":
+        if event_type in ("order", "pay"):
             quantity = rng.randint(1, 3)
-        if event_type == "pay":
-            quantity = rng.randint(1, 3)
-            price = round(product["price"] * quantity, 2)
 
         events.append(
             {
@@ -110,7 +119,7 @@ def main() -> None:
     end_ts = datetime.now().replace(microsecond=0)
     start_ts = end_ts - timedelta(days=args.days)
     events = generate_events(
-        args.events, args.users, args.products, start_ts, args.seed
+        args.events, args.users, args.products, start_ts, end_ts, args.seed
     )
 
     out_path = Path(args.out)

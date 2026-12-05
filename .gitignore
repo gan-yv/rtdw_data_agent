@@ -1,0 +1,29 @@
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+*.egg-info/
+
+# 本地运行环境（JDK / Kafka / Flink / Spark 等，不上传）
+runtime/
+
+# 本地数据（模拟事件、落表文件）
+data/
+*.parquet
+*.csv
+*.orc
+
+# 日志
+logs/
+*.log
+
+# IDE / 系统
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+
+# 密钥与本地配置
+.env
+*.secret

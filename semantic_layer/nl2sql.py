@@ -62,6 +62,7 @@ def build_messages(question: str, metrics: dict, schema: str) -> list[dict]:
 1. 只输出一条 SQL，不要任何解释、不要 markdown 代码块、不要分号。
 2. 只允许 SELECT 或 WITH 开头的只读查询，禁止写操作。
 3. 只能查询以下白名单表（库中也只有这些表）。
+4. 如果问题与数据查询无关、或无法用白名单表回答，只输出大写 NA，不要编造 SQL。
 
 表结构：
 {schema}
@@ -79,6 +80,8 @@ def build_messages(question: str, metrics: dict, schema: str) -> list[dict]:
 答：SELECT event_date FROM ads_trade_daily ORDER BY gmv DESC LIMIT 1
 问：整体浏览数
 答：SELECT cnt FROM funnel WHERE stage='view'
+问：你好呀
+答：NA
 """
     return [
         {"role": "system", "content": system},
@@ -168,6 +171,8 @@ def ask(question: str) -> tuple[str, list[str], list]:
     for attempt in range(2):
         last_text = chat(messages, cfg)
         sql = extract_sql(last_text)
+        if sql.strip().upper() == "NA":
+            raise ValueError("无法回答：问题与数据查询无关，请换个具体的指标问题")
         try:
             columns, rows = run_query(sql, allowed_tables)
             return sql, columns, rows

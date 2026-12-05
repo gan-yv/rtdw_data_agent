@@ -61,7 +61,16 @@ rtdw_data_agent/
 
 ## 运行方式
 
-待补充（随里程碑推进更新，包含可复现的环境准备与运行命令）。
+所有脚本在 WSL 中运行（环境与 LLM 配置详见 `docs/configuration.md`）：
+
+- 启动 / 停止 Kafka：`scripts/start_kafka.sh` / `scripts/stop_kafka.sh`
+- 离线数仓（M2）：`scripts/run_offline.sh`
+- 实时链路（M3）：`scripts/run_realtime.sh`
+- 指标看板（M4）：`scripts/run_dashboard.sh`
+- NL2SQL 测试（M5）：`scripts/run_nl2sql.sh`
+- MCP 端到端测试（M6）：`scripts/run_mcp_test.sh`
+
+使用 Agent 前，复制 `.env.example` 为 `.env` 并填入 LLM API Key。
 
 ## 质量红线
 
